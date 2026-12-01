@@ -65,36 +65,50 @@ function goToCalendar(e: React.MouseEvent, location: string) {
 }
 
 /**
- * "$35,000" rolls up like a car odometer once `delay` ms have passed. Non-numeric values ("3-to-1")
- * are shown as is. It rolls from $10,000 / $100,000 up to the final value. Only the two leading digits move ("35" in $35,000, "20" in $200,000); the rest
- * stay on their final digits. Each moving digit is a strip of numbers slid with a CSS transform every
- * frame, so the motion is continuous (no text swapping or flicker) and every digit keeps the width of
- * its final number, so nothing shifts, grows or jumps.
+ * "$35,000" rolls up from $0,000 like a car odometer once `delay` ms have passed. Non-numeric values
+ * ("3-to-1") are shown as is. The thousands and up roll ("35" in $35,000, "200" in $200,000) and
+ * ",000" stays put. Each rolling digit is a strip of numbers slid with a transform every frame, so the
+ * motion is continuous (no text swapping or flicker). Front digits stay hidden until the count
+ * reaches them, then slide open over one step, so there is never a leading zero and never a jump.
  */
-const ODO_ROLL_MS = 2000;
+const ODO_ROLL_MS = 2200;
 function CountUp({ value, delay }: { value: string; delay: number }) {
   const animate = /^\D*\d[\d,]*\D*$/.test(value) && !prefersReducedMotion();
   const chars = value.split("");
   const digitIdx = chars.flatMap((c, i) => (/\d/.test(c) ? [i] : []));
-  const moving = digitIdx.slice(0, 2); // character positions of the leading digits
+  // character positions of the rolling digits: everything above the last three (",000")
+  const moving = digitIdx.length > 3 ? digitIdx.slice(0, -3) : digitIdx;
   const lead = Number(moving.map((i) => chars[i]).join("")) || 0;
-  // roll from 10 (shown as $15,000 / $100,000), so a leading zero never appears
-  const from = lead >= 10 ? 10 : 0;
   const strips = useRef<(HTMLSpanElement | null)[]>([]);
   useEffect(() => {
     if (!animate) return;
+    const n = moving.length;
     const place = (v: number) => {
-      // v runs 0..lead; the last moving digit turns continuously, the one before it rolls over like
-      // a real odometer, during the last tenth of each turn of the digit to its right
-      const ones = v % 10;
-      const tens = Math.floor(v / 10) + Math.max(0, (ones - 9));
-      const pos = moving.length === 2 ? [tens % 10, ones] : [ones];
-      pos.forEach((p, k) => {
+      // v runs 0..lead. The last rolling digit turns continuously; each digit to its left rolls
+      // over like a real odometer, during the last step before it carries.
+      for (let k = 0; k < n; k++) {
+        const unit = Math.pow(10, n - 1 - k);
+        const below = v % unit;
+        const carry = unit > 1 ? Math.max(0, below - (unit - 1)) : below;
+        const p = (Math.floor(v / unit) % 10) + (unit > 1 ? carry : 0);
         const el = strips.current[k];
-        if (el) el.style.transform = `translateY(${-p * 1.15}em)`;
-      });
+        if (!el) continue;
+        el.style.transform = `translateY(${-(unit > 1 ? p : v % 10) * 1.15}em)`;
+        if (unit > 1) {
+          const col = el.parentElement as HTMLElement;
+          const r = Math.min(1, Math.max(0, v - (unit - 1))); // opens while it first rolls 0 -> 1
+          if (r >= 1) {
+            col.style.width = "";
+            col.style.opacity = "";
+          } else {
+            const w = (col.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
+            col.style.width = `${r * w}px`;
+            col.style.opacity = String(r);
+          }
+        }
+      }
     };
-    place(from);
+    place(0);
     let raf = 0;
     let timer = 0;
     let cancelled = false;
@@ -104,7 +118,7 @@ function CountUp({ value, delay }: { value: string; delay: number }) {
       const tick = (now: number) => {
         if (!startAt) startAt = now;
         const t = Math.min(1, (now - startAt) / ODO_ROLL_MS);
-        place(from + (lead - from) * (1 - Math.pow(1 - t, 4)));
+        place(lead * (1 - Math.pow(1 - t, 4)));
         if (t < 1) raf = requestAnimationFrame(tick);
         else place(lead);
       };
@@ -121,7 +135,7 @@ function CountUp({ value, delay }: { value: string; delay: number }) {
       cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, lead, from, delay]);
+  }, [animate, lead, delay]);
   if (!animate) return <>{value}</>;
   return (
     <span className="lp-odo" aria-label={value}>
@@ -129,12 +143,11 @@ function CountUp({ value, delay }: { value: string; delay: number }) {
         const k = moving.indexOf(i);
         if (k < 0) return <span key={i} aria-hidden="true">{c}</span>;
         return (
-          <span key={i} className="lp-odo__col" aria-hidden="true">
+          <span key={i} className="lp-odo__col" aria-hidden="true" style={k < moving.length - 1 ? { width: 0, opacity: 0 } : undefined}>
             <span className="lp-odo__size">{c}</span>
             <span
               className="lp-odo__strip"
               ref={(el) => { strips.current[k] = el; }}
-              style={{ transform: k === 0 && moving.length === 2 && from ? "translateY(-1.15em)" : undefined }}
             >
               {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, j) => (
                 <span key={j}>{n}</span>
