@@ -509,3 +509,36 @@
   .lp-aurora, .lp-cta::after, .lp-beam::after, .lp-spotlight-halo { animation: none; }
   .lp-arrows__chev { animation: none; opacity: 0.8; }
 }
+
+/* odometer count-up on the booking-first LP: each digit slides on the GPU */
+.lp-odo {
+  display: inline-flex;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+}
+.lp-odo__col {
+  position: relative;
+  display: inline-block;
+  overflow: hidden;
+  /* tall enough that lining digits are never clipped */
+  height: 1.15em;
+  line-height: 1.15em;
+  vertical-align: bottom;
+  /* soft top and bottom edges, so rolling digits fade in and out instead of being cut */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
+}
+.lp-odo > span { height: 1.15em; line-height: 1.15em; }
+.lp-odo__size { visibility: hidden; }
+.lp-odo__strip {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  margin-left: -0.5em;
+  width: 1em;
+  will-change: transform;
+}
+.lp-odo__strip > span { height: 1.15em; line-height: 1.15em; }
