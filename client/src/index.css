@@ -510,35 +510,29 @@
   .lp-arrows__chev { animation: none; opacity: 0.8; }
 }
 
-/* odometer count-up on the booking-first LP: each digit slides on the GPU */
-.lp-odo {
+/* count-up on the booking-first LP: one fixed-width cell per digit, so nothing shifts while counting */
+.lp-cu {
   display: inline-flex;
   white-space: nowrap;
   font-variant-numeric: lining-nums;
 }
-.lp-odo__col {
-  position: relative;
-  display: inline-block;
-  overflow: hidden;
-  /* tall enough that lining digits are never clipped */
-  height: 1.15em;
-  line-height: 1.15em;
-  vertical-align: bottom;
-  /* soft top and bottom edges, so rolling digits fade in and out instead of being cut */
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 12%, #000 88%, transparent 100%);
-}
-.lp-odo > span { height: 1.15em; line-height: 1.15em; }
-.lp-odo__size { visibility: hidden; }
-.lp-odo__strip {
+.lp-cu { position: relative; }
+.lp-cu__sizer {
   position: absolute;
-  left: 50%;
-  top: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  margin-left: -0.5em;
-  width: 1em;
-  will-change: transform;
+  visibility: hidden;
+  pointer-events: none;
+  white-space: nowrap;
 }
-.lp-odo__strip > span { height: 1.15em; line-height: 1.15em; }
+.lp-cu__cell {
+  display: inline-block;
+  transition: width 200ms cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+/* the digit is centred in its cell, so a wider or narrower digit never pushes its neighbours */
+.lp-cu__ch {
+  display: block;
+  margin: 0 -0.4em;
+  text-align: center;
+  transition: opacity 200ms ease-out;
+}
+/* a new digit fades in while its cell opens, so it never looks squeezed */
+.lp-cu__cell[data-on="0"] > .lp-cu__ch { opacity: 0; }

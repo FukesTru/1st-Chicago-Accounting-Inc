@@ -9,7 +9,7 @@
  * pop in and the dollar figures count up. Everything is static for reduced-motion visitors.
  * Headline is the same on every ?v= variant; only the small label above it changes.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Phone, Star } from "lucide-react";
 import LandingLayout, { PhoneLink } from "./LandingLayout";
 import Reveal from "./Reveal";
@@ -65,62 +65,74 @@ function goToCalendar(e: React.MouseEvent, location: string) {
 }
 
 /**
- * "$35,000" rolls up from $0,000 like a car odometer once `delay` ms have passed. Non-numeric values
- * ("3-to-1") are shown as is. The thousands and up roll ("35" in $35,000, "200" in $200,000) and
- * ",000" stays put. Each rolling digit is a strip of numbers slid with a transform every frame, so the
- * motion is continuous (no text swapping or flicker). Front digits stay hidden until the count
- * reaches them, then slide open over one step, so there is never a leading zero and never a jump.
+ * "$35,000" counts up from $0 once `delay` ms have passed. Non-numeric values ("3-to-1") are shown as is.
+ * Playfair Display has proportional, old-style digits (no tabular figures), which is what made plain
+ * text counting look jumpy. So:
+ *  - every digit sits in its own fixed-width cell (the width of the final digit in that spot), so a
+ *    changing digit never pushes its neighbours around, and lining figures stop the up-down bounce;
+ *  - a new digit's cell opens with a short width transition instead of popping in;
+ *  - frames are written straight to the DOM from requestAnimationFrame (no React re-renders) with an
+ *    ease-out curve, and it starts once the font has loaded and the box has popped in.
  */
-const ODO_ROLL_MS = 2200;
+const COUNT_MS = 2000;
 function CountUp({ value, delay }: { value: string; delay: number }) {
-  const animate = /^\D*\d[\d,]*\D*$/.test(value) && !prefersReducedMotion();
-  const chars = value.split("");
-  const digitIdx = chars.flatMap((c, i) => (/\d/.test(c) ? [i] : []));
-  // character positions of the rolling digits: everything above the last three (",000")
-  const moving = digitIdx.length > 3 ? digitIdx.slice(0, -3) : digitIdx;
-  const lead = Number(moving.map((i) => chars[i]).join("")) || 0;
-  const strips = useRef<(HTMLSpanElement | null)[]>([]);
-  useEffect(() => {
+  const m = value.match(/^(\D*)([\d,]+)(\D*)$/);
+  const animate = !!m && !prefersReducedMotion();
+  const body = m ? m[2] : "";
+  const target = Number(body.replace(/,/g, "")) || 0;
+  const cells = useRef<(HTMLSpanElement | null)[]>([]);
+  const sizer = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
     if (!animate) return;
-    const n = moving.length;
-    const place = (v: number) => {
-      // v runs 0..lead. The last rolling digit turns continuously; each digit to its left rolls
-      // over like a real odometer, during the last step before it carries.
-      for (let k = 0; k < n; k++) {
-        const unit = Math.pow(10, n - 1 - k);
-        const below = v % unit;
-        const carry = unit > 1 ? Math.max(0, below - (unit - 1)) : below;
-        const p = (Math.floor(v / unit) % 10) + (unit > 1 ? carry : 0);
-        const el = strips.current[k];
-        if (!el) continue;
-        el.style.transform = `translateY(${-(unit > 1 ? p : v % 10) * 1.15}em)`;
-        if (unit > 1) {
-          const col = el.parentElement as HTMLElement;
-          const r = Math.min(1, Math.max(0, v - (unit - 1))); // opens while it first rolls 0 -> 1
-          if (r >= 1) {
-            col.style.width = "";
-            col.style.opacity = "";
-          } else {
-            const w = (col.firstElementChild as HTMLElement | null)?.offsetWidth ?? 0;
-            col.style.width = `${r * w}px`;
-            col.style.opacity = String(r);
+    const els = cells.current.slice(0, body.length) as HTMLSpanElement[];
+    // each cell gets the natural width of the final character in that spot (re-measured once the
+    // web font has loaded)
+    let widths: number[] = [];
+    const measure = () => {
+      widths = Array.from(sizer.current?.children ?? []).map((el) => el.getBoundingClientRect().width);
+    };
+    measure();
+    const show = (n: number, instant = false) => {
+      const s = n.toLocaleString("en-US");
+      const off = body.length - s.length;
+      els.forEach((el, i) => {
+        const ch = i >= off ? s[i - off] : "";
+        const inner = el.firstElementChild as HTMLElement;
+        if (inner.textContent !== ch) inner.textContent = ch;
+        const on = ch ? "1" : "0";
+        if (el.dataset.on !== on) el.dataset.on = on;
+        const w = ch ? `${widths[i]}px` : "0px";
+        if (el.style.width !== w) {
+          if (instant) el.style.transition = "none";
+          el.style.width = w;
+          if (instant) {
+            void el.offsetWidth;
+            el.style.transition = "";
           }
         }
-      }
+      });
     };
-    place(0);
+    show(0, true);
     let raf = 0;
     let timer = 0;
     let cancelled = false;
     const t0 = performance.now();
     const run = () => {
+      measure();
+      show(0, true);
       let startAt = 0;
+      let last = -1;
       const tick = (now: number) => {
         if (!startAt) startAt = now;
-        const t = Math.min(1, (now - startAt) / ODO_ROLL_MS);
-        place(lead * (1 - Math.pow(1 - t, 4)));
+        const t = Math.min(1, (now - startAt) / COUNT_MS);
+        const eased = t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); // easeOutExpo
+        const n = Math.round(target * eased);
+        if (n !== last) {
+          show(n);
+          last = n;
+        }
         if (t < 1) raf = requestAnimationFrame(tick);
-        else place(lead);
+        else show(target);
       };
       raf = requestAnimationFrame(tick);
     };
@@ -135,27 +147,20 @@ function CountUp({ value, delay }: { value: string; delay: number }) {
       cancelAnimationFrame(raf);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, lead, delay]);
-  if (!animate) return <>{value}</>;
+  }, [animate, body, target, delay]);
+  if (!m || !animate) return <>{value}</>;
   return (
-    <span className="lp-odo" aria-label={value}>
-      {chars.map((c, i) => {
-        const k = moving.indexOf(i);
-        if (k < 0) return <span key={i} aria-hidden="true">{c}</span>;
-        return (
-          <span key={i} className="lp-odo__col" aria-hidden="true" style={k < moving.length - 1 ? { width: 0, opacity: 0 } : undefined}>
-            <span className="lp-odo__size">{c}</span>
-            <span
-              className="lp-odo__strip"
-              ref={(el) => { strips.current[k] = el; }}
-            >
-              {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 0].map((n, j) => (
-                <span key={j}>{n}</span>
-              ))}
-            </span>
-          </span>
-        );
-      })}
+    <span className="lp-cu" aria-label={value}>
+      <span ref={sizer} className="lp-cu__sizer" aria-hidden="true">
+        {body.split("").map((c, i) => <span key={i}>{c}</span>)}
+      </span>
+      <span aria-hidden="true">{m[1]}</span>
+      {body.split("").map((c, i) => (
+        <span key={i} className="lp-cu__cell" aria-hidden="true" ref={(el) => { cells.current[i] = el; }}>
+          <span className="lp-cu__ch">{c}</span>
+        </span>
+      ))}
+      <span aria-hidden="true">{m[3]}</span>
     </span>
   );
 }
