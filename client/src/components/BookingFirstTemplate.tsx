@@ -9,7 +9,7 @@
  * pop in and the dollar figures count up. Everything is static for reduced-motion visitors.
  * Headline is the same on every ?v= variant; only the small label above it changes.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Phone, Star } from "lucide-react";
 import LandingLayout, { PhoneLink } from "./LandingLayout";
 import Reveal from "./Reveal";
@@ -64,36 +64,103 @@ function goToCalendar(e: React.MouseEvent, location: string) {
   document.getElementById("book")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
 }
 
-/** "$35,000" counts up from $0 once `delay` ms have passed. Non-numeric values ("3-to-1") are shown as is. */
+/**
+ * "$35,000" counts up from $0 once `delay` ms have passed. Non-numeric values ("3-to-1") are shown as is.
+ * Playfair Display has proportional, old-style digits (no tabular figures), which is what made plain
+ * text counting look jumpy. So:
+ *  - every digit sits in its own fixed-width cell (the width of the final digit in that spot), so a
+ *    changing digit never pushes its neighbours around, and lining figures stop the up-down bounce;
+ *  - a new digit's cell opens with a short width transition instead of popping in;
+ *  - frames are written straight to the DOM from requestAnimationFrame (no React re-renders) with an
+ *    ease-out curve, and it starts once the font has loaded and the box has popped in.
+ */
+const COUNT_MS = 2000;
 function CountUp({ value, delay }: { value: string; delay: number }) {
   const m = value.match(/^(\D*)([\d,]+)(\D*)$/);
-  const target = m ? Number(m[2].replace(/,/g, "")) : 0;
-  const [n, setN] = useState(() => (m && !prefersReducedMotion() ? 0 : target));
-  useEffect(() => {
-    if (!m || prefersReducedMotion()) return;
-    let raf = 0;
-    const DURATION = 1300;
-    const startAt = performance.now() + delay;
-    const tick = (now: number) => {
-      const t = Math.min(1, Math.max(0, (now - startAt) / DURATION));
-      setN(Math.round(target * (1 - Math.pow(1 - t, 3))));
-      if (t < 1) raf = requestAnimationFrame(tick);
+  const animate = !!m && !prefersReducedMotion();
+  const body = m ? m[2] : "";
+  const target = Number(body.replace(/,/g, "")) || 0;
+  const cells = useRef<(HTMLSpanElement | null)[]>([]);
+  const sizer = useRef<HTMLSpanElement>(null);
+  useLayoutEffect(() => {
+    if (!animate) return;
+    const els = cells.current.slice(0, body.length) as HTMLSpanElement[];
+    // each cell gets the natural width of the final character in that spot (re-measured once the
+    // web font has loaded)
+    let widths: number[] = [];
+    const measure = () => {
+      widths = Array.from(sizer.current?.children ?? []).map((el) => el.getBoundingClientRect().width);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    measure();
+    const show = (n: number, instant = false) => {
+      const s = n.toLocaleString("en-US");
+      const off = body.length - s.length;
+      els.forEach((el, i) => {
+        const ch = i >= off ? s[i - off] : "";
+        const inner = el.firstElementChild as HTMLElement;
+        if (inner.textContent !== ch) inner.textContent = ch;
+        const on = ch ? "1" : "0";
+        if (el.dataset.on !== on) el.dataset.on = on;
+        const w = ch ? `${widths[i]}px` : "0px";
+        if (el.style.width !== w) {
+          if (instant) el.style.transition = "none";
+          el.style.width = w;
+          if (instant) {
+            void el.offsetWidth;
+            el.style.transition = "";
+          }
+        }
+      });
+    };
+    show(0, true);
+    let raf = 0;
+    let timer = 0;
+    let cancelled = false;
+    const t0 = performance.now();
+    const run = () => {
+      measure();
+      show(0, true);
+      let startAt = 0;
+      let last = -1;
+      const tick = (now: number) => {
+        if (!startAt) startAt = now;
+        const t = Math.min(1, (now - startAt) / COUNT_MS);
+        const eased = t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); // easeOutExpo
+        const n = Math.round(target * eased);
+        if (n !== last) {
+          show(n);
+          last = n;
+        }
+        if (t < 1) raf = requestAnimationFrame(tick);
+        else show(target);
+      };
+      raf = requestAnimationFrame(tick);
+    };
+    (document.fonts?.ready ?? Promise.resolve()).then(() => {
+      if (cancelled) return;
+      // start once the box's pop-in has settled
+      timer = window.setTimeout(run, Math.max(0, delay + 300 - (performance.now() - t0)));
+    });
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [target, delay]);
-  if (!m) return <>{value}</>;
-  // The final value is laid out invisibly to reserve the exact width, and the counting number sits
-  // on top of it, so the box never changes size (no jumping or re-wrapping on phones).
+  }, [animate, body, target, delay]);
+  if (!m || !animate) return <>{value}</>;
   return (
-    <span className="relative inline-block whitespace-nowrap" aria-label={value}>
-      <span className="invisible" aria-hidden="true">{value}</span>
-      <span className="absolute inset-0 text-center" aria-hidden="true">
-        {m[1]}
-        {n.toLocaleString("en-US")}
-        {m[3]}
+    <span className="lp-cu" aria-label={value}>
+      <span ref={sizer} className="lp-cu__sizer" aria-hidden="true">
+        {body.split("").map((c, i) => <span key={i}>{c}</span>)}
       </span>
+      <span aria-hidden="true">{m[1]}</span>
+      {body.split("").map((c, i) => (
+        <span key={i} className="lp-cu__cell" aria-hidden="true" ref={(el) => { cells.current[i] = el; }}>
+          <span className="lp-cu__ch">{c}</span>
+        </span>
+      ))}
+      <span aria-hidden="true">{m[3]}</span>
     </span>
   );
 }
