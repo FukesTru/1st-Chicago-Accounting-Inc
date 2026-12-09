@@ -225,9 +225,9 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
         <div aria-hidden="true" className="lp-aurora pointer-events-none absolute inset-0" />
 
         {/* ── Hero ── */}
-        <section className="relative z-10 pt-8 pb-4 md:pt-16 md:pb-8">
+        <section className="relative z-10 pt-5 pb-4 md:pt-10 md:pb-8">
           <div className="container max-w-5xl text-center">
-            <p className="lp-enter section-label mb-3" style={{ ...at(base), color: CYAN }}>{eyebrow}</p>
+            <p className="lp-enter section-label mb-2" style={{ ...at(base), color: CYAN }}>{eyebrow}</p>
             <h1
               className="text-white text-[2rem] leading-[1.12] sm:text-5xl md:text-6xl font-bold mx-auto max-w-4xl"
               style={{ ...serif, textWrap: "balance" }}
@@ -240,7 +240,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
                 </span>
               ))}
             </h1>
-            <div className="lp-enter mx-auto max-w-xl mt-5 md:mt-7" style={at(afterHeadline)}>
+            <div className="lp-enter mx-auto max-w-xl mt-4 md:mt-6" style={at(afterHeadline)}>
               <a
                 href={`tel:${PHONE_TEL}`}
                 className="lp-call flex w-full items-center justify-center gap-3 rounded-2xl px-5 py-4 md:py-5 text-white font-bold text-xl sm:text-2xl md:text-[1.7rem] leading-tight"
@@ -252,11 +252,11 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
                   Call Brad Now <span className="whitespace-nowrap">{formatPhone(PHONE_TEL)}</span>
                 </span>
               </a>
-              <p className="mt-3 text-sm md:text-base text-white/80">Mon–Fri 9–3:30 CT. After hours? Book below.</p>
-              <DownArrows className="mt-2" />
+              <p className="mt-2.5 text-[13px] md:text-sm text-white/80">Mon–Fri 9–3:30 CT. After hours? Book below.</p>
+              <DownArrows className="mt-2.5" />
             </div>
             {GOOGLE_RATING && (
-              <p className="lp-enter mt-3 md:mt-4 flex items-center justify-center gap-1.5 text-sm text-white/80" style={at(afterHeadline)}>
+              <p className="lp-enter mt-2 md:mt-3 flex items-center justify-center gap-1.5 text-sm text-white/80" style={at(afterHeadline)}>
                 <span className="flex text-amber-400" aria-hidden="true">
                   {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={14} fill="currentColor" />)}
                 </span>
@@ -264,7 +264,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
               </p>
             )}
 
-            <ul className="grid grid-cols-2 gap-3 md:gap-5 mt-5 md:mt-8 max-w-2xl mx-auto">
+            <ul className="grid grid-cols-2 gap-3 md:gap-5 mt-3 md:mt-6 max-w-2xl mx-auto">
               {props.stats.map((b, i) => (
                 <li
                   key={b.value}
@@ -290,7 +290,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
             </ul>
 
             <p
-              className="lp-enter mt-6 md:mt-10 text-[1.4rem] sm:text-3xl md:text-4xl font-bold leading-snug"
+              className="lp-enter mt-4 md:mt-7 text-[1.15rem] sm:text-2xl md:text-3xl font-bold leading-snug"
               style={{ ...serif, textWrap: "balance", ...at(afterHeadline + 700) }}
             >
               {props.calendarPush.lead}{" "}
@@ -298,7 +298,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
             </p>
             <a
               href="#book"
-              className="lp-enter lp-cta mt-4 md:mt-6 inline-flex items-center gap-2 rounded-full px-7 py-3.5 md:px-9 md:py-4 font-semibold md:text-lg text-white"
+              className="lp-enter lp-cta mt-3 md:mt-5 inline-flex items-center gap-2 rounded-full px-7 py-3.5 md:px-9 md:py-4 font-semibold md:text-lg text-white"
               style={{ ...at(afterHeadline + 850), backgroundColor: CYAN }}
               onClick={(e) => goToCalendar(e, "hero")}
             >
