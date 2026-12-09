@@ -256,9 +256,9 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
               <DownArrows className="mt-2.5" />
             </div>
             {GOOGLE_RATING && (
-              <p className="lp-enter mt-2 md:mt-3 flex items-center justify-center gap-1.5 text-sm text-white/80" style={at(afterHeadline)}>
+              <p className="lp-enter mt-2 md:mt-3 flex items-center justify-center gap-2 text-base md:text-lg text-white/85" style={at(afterHeadline)}>
                 <span className="flex text-amber-400" aria-hidden="true">
-                  {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={14} fill="currentColor" />)}
+                  {[0, 1, 2, 3, 4].map((i) => <Star key={i} size={19} fill="currentColor" />)}
                 </span>
                 {GOOGLE_RATING.stars} on Google · {GOOGLE_RATING.count} reviews
               </p>
