@@ -293,7 +293,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
               className="lp-enter mt-6 md:mt-10 text-[1.4rem] sm:text-3xl md:text-4xl font-bold leading-snug"
               style={{ ...serif, textWrap: "balance", ...at(afterHeadline + 700) }}
             >
-              <span className="whitespace-nowrap">{props.calendarPush.lead}</span>{" "}
+              {props.calendarPush.lead}{" "}
               <span className="whitespace-nowrap sm:whitespace-normal" style={{ color: GOLD }}>{props.calendarPush.highlight}</span>
             </p>
             <a

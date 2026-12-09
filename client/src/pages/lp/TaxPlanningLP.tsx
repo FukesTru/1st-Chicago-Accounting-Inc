@@ -27,7 +27,7 @@ export default function TaxPlanningLP() {
           highlight: true,
         },
       ]}
-      calendarPush={{ lead: "Mon–Fri 9–3:30 CT.", highlight: "After hours? Book below." }}
+      calendarPush={{ lead: "Outside our Mon–\u2060Fri\u00a09–\u20603:30\u00a0CT office hours?", highlight: "Just book a call with Brad below." }}
       ctaButton="Book a time with Brad now"
       footnote="Savings depend on your income, business and situation. Your free consultation shows what applies to you."
       steps={[
