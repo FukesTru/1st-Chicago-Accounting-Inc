@@ -23,6 +23,8 @@ interface LandingLayoutProps {
   introLight?: boolean;
   /** Where the sticky mobile "Free consult" button jumps to (default: the form). */
   bookHref?: string;
+  /** "callFirst": blue "Call Brad" left, navy "Book a time" right (smooth-scrolls to bookHref). */
+  mobileBar?: "default" | "callFirst";
 }
 
 export function PhoneLink({ className, label, location }: { className?: string; label?: string; location: string }) {
@@ -46,6 +48,7 @@ export default function LandingLayout({
   introLight,
   hideHeader,
   bookHref = "#get-started",
+  mobileBar = "default",
 }: LandingLayoutProps) {
   useEffect(() => setNoIndex(pageTitle), [pageTitle]);
 
@@ -91,7 +94,35 @@ export default function LandingLayout({
         </div>
       </footer>
 
-      {!hideMobileBar && (
+      {!hideMobileBar && mobileBar === "callFirst" && (
+        <div className="fixed bottom-0 inset-x-0 z-50 md:hidden grid grid-cols-2 shadow-[0_-4px_12px_rgba(0,0,0,0.15)]">
+          <a
+            href={`tel:${PHONE_TEL}`}
+            className="flex items-center justify-center gap-2 py-4 text-white font-bold"
+            style={{ backgroundColor: "oklch(0.66 0.16 218)" }}
+            onClick={() => trackEvent("phone_click", { click_location: "mobile_bar" })}
+          >
+            <Phone size={18} /> Call Brad
+          </a>
+          <a
+            href={bookHref}
+            className="flex items-center justify-center gap-2 py-4 text-white font-bold"
+            style={{ backgroundColor: "oklch(0.18 0.06 250)" }}
+            onClick={(e) => {
+              const el = document.querySelector(bookHref);
+              if (!el) return;
+              e.preventDefault();
+              trackEvent("cta_click", { click_location: "mobile_bar_book" });
+              const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+              el.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+            }}
+          >
+            <CalendarCheck size={18} /> Book a time
+          </a>
+        </div>
+      )}
+
+      {!hideMobileBar && mobileBar === "default" && (
         <div className="fixed bottom-0 inset-x-0 z-50 md:hidden grid grid-cols-2 gap-px bg-gray-200 shadow-[0_-4px_12px_rgba(0,0,0,0.08)]">
           <PhoneLink
             location="mobile_bar"

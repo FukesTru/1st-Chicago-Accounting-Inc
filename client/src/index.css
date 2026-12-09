@@ -504,8 +504,40 @@
   50% { opacity: 1; transform: scale(1.02); }
 }
 
+/* big "Call Brad Now" hero button: pulsing glow ring */
+.lp-call {
+  position: relative;
+  box-shadow: 0 10px 30px oklch(0.66 0.16 218 / 0.5);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.lp-call:hover { transform: translateY(-1px) scale(1.01); }
+.lp-call::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 0 oklch(0.66 0.16 218 / 0.7);
+  animation: lp-call-pulse 2s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes lp-call-pulse {
+  0% { box-shadow: 0 0 0 0 oklch(0.66 0.16 218 / 0.7); }
+  70% { box-shadow: 0 0 0 18px oklch(0.66 0.16 218 / 0); }
+  100% { box-shadow: 0 0 0 0 oklch(0.66 0.16 218 / 0); }
+}
+.lp-call__icon { animation: lp-call-ring 2s ease-in-out infinite; transform-origin: 50% 50%; }
+@keyframes lp-call-ring {
+  0%, 60%, 100% { transform: rotate(0); }
+  65% { transform: rotate(-14deg); }
+  70% { transform: rotate(14deg); }
+  75% { transform: rotate(-10deg); }
+  80% { transform: rotate(10deg); }
+  85% { transform: rotate(0); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .lp-word, .lp-enter, .lp-pop { animation: none; }
+  .lp-call::before, .lp-call__icon { animation: none; }
   .lp-aurora, .lp-cta::after, .lp-beam::after, .lp-spotlight-halo { animation: none; }
   .lp-arrows__chev { animation: none; opacity: 0.8; }
 }

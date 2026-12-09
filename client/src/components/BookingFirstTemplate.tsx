@@ -15,7 +15,7 @@ import LandingLayout, { PhoneLink } from "./LandingLayout";
 import Reveal from "./Reveal";
 import ReviewsCarousel from "./ReviewsCarousel";
 import { introWillPlay } from "./IntroCurtain";
-import { BOOKING_URL, GOOGLE_RATING, LP_FORM_ID, LP_FORM_NAME, PHONE_DISPLAY, trackEvent } from "@/lib/landing";
+import { BOOKING_URL, GOOGLE_RATING, LP_FORM_ID, LP_FORM_NAME, PHONE_DISPLAY, PHONE_TEL, trackEvent } from "@/lib/landing";
 
 const NAVY = "oklch(0.18 0.06 250)";
 const NAVY_DEEP = "oklch(0.15 0.05 252)";
@@ -198,6 +198,23 @@ function LeadDown() {
   );
 }
 
+/** Two small rippling chevrons pointing down (same animation as the big arrows). */
+function DownArrows({ className = "" }: { className?: string }) {
+  return (
+    <span className={`lp-arrows flex flex-col items-center ${className}`} aria-hidden="true">
+      {[0, 1].map((i) => (
+        <svg key={i} className="lp-arrows__chev" style={{ animationDelay: `${i * 180}ms` }} width="30" height="16" viewBox="0 0 34 18" fill="none">
+          <path d="M3 3l14 12L31 3" stroke="currentColor" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
+      ))}
+    </span>
+  );
+}
+
+function formatPhone(tel: string) {
+  return `(${tel.slice(0, 3)}) ${tel.slice(3, 6)}-${tel.slice(6)}`;
+}
+
 export default function BookingFirstTemplate(props: BookingFirstProps) {
   const { key, eyebrow } = useMemo(() => pickEyebrow(props.eyebrows), [props.eyebrows]);
   // Start the hero animations after the curtain lifts (it plays once per visit).
@@ -300,7 +317,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
   }, [showBooking, calendarLoadedAt]);
 
   return (
-    <LandingLayout pageTitle={props.pageTitle} hideHeader introFast introLight bookHref="#book">
+    <LandingLayout pageTitle={props.pageTitle} hideHeader introFast introLight bookHref="#book" mobileBar="callFirst">
       {/* ════════ ZONE 1 · DARK: hero flowing into the calendar ════════ */}
       <div
         className="relative overflow-hidden text-white"
@@ -324,6 +341,21 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
                 </span>
               ))}
             </h1>
+            <div className="lp-enter mx-auto max-w-xl mt-5 md:mt-7" style={at(afterHeadline)}>
+              <a
+                href={`tel:${PHONE_TEL}`}
+                className="lp-call flex w-full items-center justify-center gap-3 rounded-2xl px-5 py-4 md:py-5 text-white font-bold text-xl sm:text-2xl md:text-[1.7rem] leading-tight"
+                style={{ backgroundColor: CYAN }}
+                onClick={() => trackEvent("phone_click", { click_location: "hero_call_button" })}
+              >
+                <Phone className="lp-call__icon shrink-0" size={28} strokeWidth={2.5} aria-hidden="true" />
+                <span>
+                  Call Brad Now <span className="whitespace-nowrap">{formatPhone(PHONE_TEL)}</span>
+                </span>
+              </a>
+              <p className="mt-3 text-sm md:text-base text-white/80">Mon–Fri 9–3:30 CT. After hours? Book below.</p>
+              <DownArrows className="mt-2" />
+            </div>
             {GOOGLE_RATING && (
               <p className="lp-enter mt-3 md:mt-4 flex items-center justify-center gap-1.5 text-sm text-white/80" style={at(afterHeadline)}>
                 <span className="flex text-amber-400" aria-hidden="true">
@@ -385,6 +417,8 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
             <div className="text-center mb-4 md:mb-7">
               <h2 className="text-2xl md:text-4xl font-bold text-white" style={serif}>Pick a time with Brad</h2>
               <p className="text-white/70 mt-2">Free 15-minute call over Zoom or phone. No cost, no obligation.</p>
+              <p className="text-white font-semibold text-lg md:text-xl mt-3">Pick a time and Brad calls you.</p>
+              <DownArrows className="mt-2" />
             </div>
             <div className="relative max-w-4xl mx-auto">
               <div aria-hidden="true" className="lp-spotlight-halo" />
