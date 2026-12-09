@@ -416,7 +416,7 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
                 Meet Brad Filmanowicz, CPA, MBA, EA
               </h2>
               <p className="text-lg text-gray-600 leading-relaxed mb-6">
-                Brad runs 1st Chicago Accounting from New Lenox, Illinois, and works exclusively with small business owners.
+                Brad runs 1st Chicago Accounting from New Lenox, Illinois, and works with small business owners, self-employed professionals and families.
                 Every consultation and every plan is with him directly.
               </p>
               <ul className="space-y-3 mb-8">
