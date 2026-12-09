@@ -9,7 +9,7 @@
  * pop in and the dollar figures count up. Everything is static for reduced-motion visitors.
  * Headline is the same on every ?v= variant; only the small label above it changes.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ArrowRight, Phone, Star } from "lucide-react";
 import LandingLayout, { PhoneLink } from "./LandingLayout";
 import Reveal from "./Reveal";
@@ -62,107 +62,6 @@ function goToCalendar(e: React.MouseEvent, location: string) {
   e.preventDefault();
   trackEvent("cta_click", { click_location: location });
   document.getElementById("book")?.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
-}
-
-/**
- * "$35,000" counts up from $0 once `delay` ms have passed. Non-numeric values ("3-to-1") are shown as is.
- * Playfair Display has proportional, old-style digits (no tabular figures), which is what made plain
- * text counting look jumpy. So:
- *  - every digit sits in its own fixed-width cell (the width of the final digit in that spot), so a
- *    changing digit never pushes its neighbours around, and lining figures stop the up-down bounce;
- *  - a new digit's cell opens with a short width transition instead of popping in;
- *  - frames are written straight to the DOM from requestAnimationFrame (no React re-renders) with an
- *    ease-out curve, and it starts once the font has loaded and the box has popped in.
- */
-const COUNT_MS = 2000;
-function CountUp({ value, delay }: { value: string; delay: number }) {
-  const m = value.match(/^(\D*)([\d,]+)(\D*)$/);
-  const animate = !!m && !prefersReducedMotion();
-  const body = m ? m[2] : "";
-  const target = Number(body.replace(/,/g, "")) || 0;
-  const cells = useRef<(HTMLSpanElement | null)[]>([]);
-  const sizer = useRef<HTMLSpanElement>(null);
-  useLayoutEffect(() => {
-    if (!animate) return;
-    const els = cells.current.slice(0, body.length) as HTMLSpanElement[];
-    // each cell gets the natural width of the final character in that spot (re-measured once the
-    // web font has loaded)
-    let widths: number[] = [];
-    const measure = () => {
-      widths = Array.from(sizer.current?.children ?? []).map((el) => el.getBoundingClientRect().width);
-    };
-    measure();
-    const show = (n: number, instant = false) => {
-      const s = n.toLocaleString("en-US");
-      const off = body.length - s.length;
-      els.forEach((el, i) => {
-        const ch = i >= off ? s[i - off] : "";
-        const inner = el.firstElementChild as HTMLElement;
-        if (inner.textContent !== ch) inner.textContent = ch;
-        const on = ch ? "1" : "0";
-        if (el.dataset.on !== on) el.dataset.on = on;
-        const w = ch ? `${widths[i]}px` : "0px";
-        if (el.style.width !== w) {
-          if (instant) el.style.transition = "none";
-          el.style.width = w;
-          if (instant) {
-            void el.offsetWidth;
-            el.style.transition = "";
-          }
-        }
-      });
-    };
-    show(0, true);
-    let raf = 0;
-    let timer = 0;
-    let cancelled = false;
-    const t0 = performance.now();
-    const run = () => {
-      measure();
-      show(0, true);
-      let startAt = 0;
-      let last = -1;
-      const tick = (now: number) => {
-        if (!startAt) startAt = now;
-        const t = Math.min(1, (now - startAt) / COUNT_MS);
-        const eased = t >= 1 ? 1 : 1 - Math.pow(2, -10 * t); // easeOutExpo
-        const n = Math.round(target * eased);
-        if (n !== last) {
-          show(n);
-          last = n;
-        }
-        if (t < 1) raf = requestAnimationFrame(tick);
-        else show(target);
-      };
-      raf = requestAnimationFrame(tick);
-    };
-    (document.fonts?.ready ?? Promise.resolve()).then(() => {
-      if (cancelled) return;
-      // start once the box's pop-in has settled
-      timer = window.setTimeout(run, Math.max(0, delay + 300 - (performance.now() - t0)));
-    });
-    return () => {
-      cancelled = true;
-      window.clearTimeout(timer);
-      cancelAnimationFrame(raf);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animate, body, target, delay]);
-  if (!m || !animate) return <>{value}</>;
-  return (
-    <span className="lp-cu" aria-label={value}>
-      <span ref={sizer} className="lp-cu__sizer" aria-hidden="true">
-        {body.split("").map((c, i) => <span key={i}>{c}</span>)}
-      </span>
-      <span aria-hidden="true">{m[1]}</span>
-      {body.split("").map((c, i) => (
-        <span key={i} className="lp-cu__cell" aria-hidden="true" ref={(el) => { cells.current[i] = el; }}>
-          <span className="lp-cu__ch">{c}</span>
-        </span>
-      ))}
-      <span aria-hidden="true">{m[3]}</span>
-    </span>
-  );
 }
 
 function SectionHeader({ eyebrow, title, lede }: { eyebrow: string; title: string; lede?: string }) {
@@ -365,11 +264,11 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
               </p>
             )}
 
-            <ul className="grid grid-cols-3 gap-2 sm:gap-4 md:gap-6 mt-5 md:mt-10">
+            <ul className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4 mt-5 md:mt-8 max-w-3xl mx-auto">
               {props.stats.map((b, i) => (
                 <li
                   key={b.value}
-                  className={`lp-pop rounded-xl md:rounded-2xl border px-2 py-3 sm:px-4 md:px-6 md:py-9 backdrop-blur-sm${b.highlight ? " lp-gold-glow" : ""}`}
+                  className={`lp-pop rounded-lg md:rounded-xl border px-1.5 py-2 sm:px-3 md:px-4 md:py-4 backdrop-blur-sm${b.highlight ? " lp-gold-glow" : ""}`}
                   style={{
                     ...at(afterHeadline + 150 + i * 160),
                     borderColor: b.highlight ? GOLD : "rgb(255 255 255 / 0.15)",
@@ -377,12 +276,12 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
                   }}
                 >
                   <p
-                    className="text-[1.35rem] sm:text-4xl md:text-6xl font-bold leading-none mb-1.5 md:mb-3 tabular-nums"
+                    className="text-[1.05rem] sm:text-2xl md:text-3xl font-bold leading-none mb-1 md:mb-1.5"
                     style={{ ...serif, color: b.highlight ? GOLD : "white" }}
                   >
-                    <CountUp value={b.value} delay={afterHeadline + 150 + i * 160} />
+                    {b.value}
                   </p>
-                  <p className="text-[11px] leading-snug sm:text-sm md:text-base md:leading-relaxed" style={{ color: b.highlight ? GOLD : "rgb(255 255 255 / 0.8)" }}>
+                  <p className="text-[10px] leading-snug sm:text-xs md:text-sm" style={{ color: b.highlight ? GOLD : "rgb(255 255 255 / 0.8)" }}>
                     <span className="sm:hidden">{b.shortLabel}</span>
                     <span className="hidden sm:inline">{b.label}</span>
                   </p>
