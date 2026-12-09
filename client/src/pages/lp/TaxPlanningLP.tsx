@@ -19,7 +19,6 @@ export default function TaxPlanningLP() {
       headline="Give Me 15 Minutes. I'll Show You Where $30,000 Is Hiding."
       stats={[
         { value: "$35,000", label: "Typical first-year savings for Brad's tax planning clients", shortLabel: "Typical first-year savings" },
-        { value: "$200,000", label: "Saved in the first year by some clients", shortLabel: "Saved by some clients" },
         {
           value: "3-to-1",
           label: "Return on what your plan costs, or the plan is free",

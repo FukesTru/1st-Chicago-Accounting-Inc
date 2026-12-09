@@ -264,11 +264,11 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
               </p>
             )}
 
-            <ul className="grid grid-cols-3 gap-2 sm:gap-3 md:gap-4 mt-5 md:mt-8 max-w-3xl mx-auto">
+            <ul className="grid grid-cols-2 gap-3 md:gap-5 mt-5 md:mt-8 max-w-2xl mx-auto">
               {props.stats.map((b, i) => (
                 <li
                   key={b.value}
-                  className={`lp-pop rounded-lg md:rounded-xl border px-1.5 py-2 sm:px-3 md:px-4 md:py-4 backdrop-blur-sm${b.highlight ? " lp-gold-glow" : ""}`}
+                  className={`lp-pop rounded-xl md:rounded-2xl border px-3 py-4 sm:px-5 md:px-6 md:py-6 backdrop-blur-sm${b.highlight ? " lp-gold-glow" : ""}`}
                   style={{
                     ...at(afterHeadline + 150 + i * 160),
                     borderColor: b.highlight ? GOLD : "rgb(255 255 255 / 0.15)",
@@ -276,12 +276,12 @@ export default function BookingFirstTemplate(props: BookingFirstProps) {
                   }}
                 >
                   <p
-                    className="text-[1.05rem] sm:text-2xl md:text-3xl font-bold leading-none mb-1 md:mb-1.5"
+                    className="text-[1.9rem] sm:text-4xl md:text-5xl font-bold leading-none mb-1.5 md:mb-2.5"
                     style={{ ...serif, color: b.highlight ? GOLD : "white" }}
                   >
                     {b.value}
                   </p>
-                  <p className="text-[10px] leading-snug sm:text-xs md:text-sm" style={{ color: b.highlight ? GOLD : "rgb(255 255 255 / 0.8)" }}>
+                  <p className="text-xs leading-snug sm:text-sm md:text-base" style={{ color: b.highlight ? GOLD : "rgb(255 255 255 / 0.8)" }}>
                     <span className="sm:hidden">{b.shortLabel}</span>
                     <span className="hidden sm:inline">{b.label}</span>
                   </p>
